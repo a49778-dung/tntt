@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Chatbot Y Tế</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+
+<div class="page">
+  <div class="card">
+    <div class="header">
+      <div class="title">🤖 Chatbot Y Tế</div>
+      <div class="subtitle">Tư vấn tham khảo dựa trên mô tả triệu chứng</div>
+    </div>
+
+    <div id="chat" class="chat">
+      <div class="msg bot">
+        <div class="bubble">{{ welcome }}</div>
+      </div>
+    </div>
+
+    <div class="inputbar">
+      <input id="text" type="text" placeholder="Nhập triệu chứng... (vd: đau bụng, tiêu chảy, sốt)" />
+      <button id="sendBtn" onclick="sendMsg()">Gửi</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const chat = document.getElementById("chat");
+const input = document.getElementById("text");
+
+function addMsg(role, html) {
+  const wrap = document.createElement("div");
+  wrap.className = "msg " + role;
+
+  const bubble = document.createElement("div");
+  bubble.className = "bubble";
+  bubble.innerHTML = html;
+
+  wrap.appendChild(bubble);
+  chat.appendChild(wrap);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+async function sendMsg() {
+  const msg = input.value.trim();
+  if (!msg) return;
+
+  addMsg("user", msg);
+  input.value = "";
+  input.focus();
+
+  addMsg("bot", "⏳ Đang phân tích...");
+
+  try {
+    const res = await fetch("/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message: msg })
+    });
+    const data = await res.json();
+
+    // xóa tin nhắn "đang phân tích..." cuối cùng
+    chat.removeChild(chat.lastChild);
+    addMsg("bot", (data.reply || "").replace(/\n/g, "<br>"));
+  } catch (e) {
+    chat.removeChild(chat.lastChild);
+    addMsg("bot", "❌ Có lỗi khi kết nối server. Bạn thử lại nhé.");
+  }
+}
+
+// Enter để gửi
+input.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") sendMsg();
+});
+</script>
+
+</body>
+</html>
